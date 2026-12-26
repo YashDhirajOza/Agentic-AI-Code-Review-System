@@ -1,52 +1,56 @@
-# Agentic-AI-Code-Review-System
-This repository implements a multi‑stage, agentic pipeline for automated security and quality analysis of Python codebases. It combines several specialized “agents” to deliver comprehensive, precise, and context‑aware findings:
+<p align="center"><img src="docs/banner.svg" alt="Agentic code review: three reviewers read your code and compare notes" width="100%"></p>
 
-AST Security Analyzer
+Point it at a Python project. Three very different reviewers go through the code, and an issue counts for more when they agree.
 
-Parses each Python file into an Abstract Syntax Tree
+| Reviewer | Personality | Good at |
+|---|---|---|
+| **The parser** (Python AST) | Reads structure, never gets bored | `eval`, `pickle`, shell calls, SQL built from strings |
+| **The rulebook** ([Bandit](https://bandit.readthedocs.io)) | Has seen every known mistake | Common security slips |
+| **The thinker** (Google Gemini) | Asks "but what if...?" | Logic flaws, race conditions, missing permission checks |
 
-Detects dangerous calls (eval, exec, pickle.loads, os.system, etc.) with CWE mappings
+## A sample case
 
-Tracks user‑input taint sources (e.g. input(), request.args) and propagates taint through assignments and function returns
+The repo includes a deliberately terrible Flask app, `pig_repo/app.py`. The parser alone finds this:
 
-Flags SQL‑injection patterns (%‑formatting, string concatenation) and shell injections
+| Line | Code | Finding |
+|---:|---|---|
+| 12 | `os.system(f"ping -c 1 {host}")` | Command injection, CWE-78 |
+| 22 | `return eval(expression)` | Code injection, CWE-95 |
+| 24 | `open(filename, 'w')` | Path chosen by the caller, CWE-73 |
+| 27 | `pickle.loads(data)` | Unsafe deserialization, CWE-502 |
 
-Bandit Integration
+It rates `open("secret.txt", "w")` on line 35 as minor, because that path is fixed. The point is to follow the data, not to shout at every function call.
 
-Runs the industry‑standard Bandit scanner to catch hundreds of common security issues
+## How a review runs
 
-Merges Bandit findings with AST results, boosting confidence of overlapping issues
+```mermaid
+flowchart LR
+    A["Your repo"] --> B["Parser"] --> C["Bandit"] --> D["Match findings<br/>agreement raises confidence"] --> E["Trace untrusted input"] --> F["Gemini<br/>told what is already found"] --> G["Issues with line,<br/>severity and CWE"]
+```
 
-Taint‑Tracking Agent
+Gemini goes last on purpose. It sees the earlier findings, so it spends its effort on what the others missed.
 
-Records where untrusted data enters the program and how it reaches dangerous sinks
+## Run it
 
-Only flags sinks (e.g. command execution, file writes) when they see truly tainted variables
+Use Python 3.13 or older. Python 3.14 removed `ast.Str`, which the parser still uses.
 
-Gemini Semantic Agent
+```bash
+pip install bandit google-generativeai python-dotenv
+echo "GEMINI_API_KEY=your-key" > .env
+python main.py path/to/project
+```
 
-Leverages Google’s Gemini LLM to perform high‑level, context‑aware reasoning
+The command prints how many issues each reviewer found. To see every finding:
 
-Receives existing AST/Bandit issues as prompts to avoid duplication
+```python
+from main import run_code_review
 
-Identifies business logic flaws, race conditions, authorization bypasses, and other deep semantic defects
+state = run_code_review("path/to/project", "your-key")
+for i in state.issues:
+    print(i.file_path, i.line_number, i.severity, i.cwe_id, i.description)
+```
 
-Orchestration & Cross‑Validation
+> [!NOTE]
+> Files are sent to Google Gemini for the last step. Do not run it on code you may not share.
 
-Groups and fuzzily matches issues from different agents
-
-Boosts confidence when multiple agents agree, and highlights unique findings
-
-Rate‑limits LLM calls to respect API quotas and handles malformed JSON gracefully
-
-Key Features
-
-Modular Architecture: Each stage is encapsulated in its own class or function, making it easy to extend or replace individual agents.
-
-Rich Metadata: Every CodeIssue carries file path, line number, source, severity, CWE ID, context, and taint provenance.
-
-CLI‑Driven: Invoke via command line with python enhanced_review.py /path/to/repo --gemini_api_key YOUR_KEY.
-
-Configurable & Extensible: Add new taint sources, sanitizers, or dangerous‑function rules in the AST analyzer.
-
-High Precision: Combines AST, static analysis (Bandit), data‑flow tracking, and LLM reasoning to minimize false positives.
+MIT licensed. Made by [Yash Oza](https://github.com/YashDhirajOza). See also its sibling, the [test generation agent](https://github.com/YashDhirajOza/Agentic-AI-Test-Generation-System).
