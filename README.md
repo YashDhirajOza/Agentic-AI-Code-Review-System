@@ -1,3 +1,5 @@
+# AI code review for Python: AST, Bandit and Gemini
+
 <p align="center"><img src="docs/banner.svg" alt="Agentic code review: three reviewers read your code and compare notes" width="100%"></p>
 
 Point it at a Python project. Three very different reviewers go through the code, and an issue counts for more when they agree.
@@ -53,4 +55,4 @@ for i in state.issues:
 > [!NOTE]
 > Files are sent to Google Gemini for the last step. Do not run it on code you may not share.
 
-MIT licensed. Made by [Yash Oza](https://github.com/YashDhirajOza). See also its sibling, the [test generation agent](https://github.com/YashDhirajOza/Agentic-AI-Test-Generation-System).
+MIT licensed. Made by [Yash Oza](https://yash-oza.vercel.app). [Project page](https://yash-oza.vercel.app/projects/code-review-agents/). See also its sibling, the [test generation agent](https://github.com/YashDhirajOza/Agentic-AI-Test-Generation-System).
