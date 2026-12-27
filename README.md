@@ -1,6 +1,6 @@
 # AI code review for Python: AST, Bandit and Gemini
 
-<p align="center"><img src="docs/banner.svg" alt="Agentic code review: three reviewers read your code and compare notes" width="100%"></p>
+<p align="center"><img src="docs/demo.webp" alt="The reviewers running over a deliberately insecure file and listing its critical findings" width="100%"></p>
 
 Point it at a Python project. Three very different reviewers go through the code, and an issue counts for more when they agree.
 
